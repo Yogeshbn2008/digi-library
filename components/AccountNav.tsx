@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getCurrentStudent } from "@/lib/student-auth";
 import { getCurrentAdmin } from "@/lib/auth";
+import { getStudentAlerts } from "@/lib/reservations";
 
 const initials = (name: string) =>
   name
@@ -14,9 +15,17 @@ export default async function AccountNav() {
   const [student, admin] = await Promise.all([getCurrentStudent(), getCurrentAdmin()]);
 
   if (student) {
+    const alerts = await getStudentAlerts(student.id, student.registration_no);
     return (
       <div className="flex items-center gap-3 text-sm">
-        <Link href="/my-books" className="underline">My books</Link>
+        <Link href="/my-books" className="underline">
+          My books
+          {alerts > 0 && (
+            <span className="ml-1 rounded-full bg-red-600 px-1.5 py-0.5 text-xs font-semibold text-white no-underline">
+              {alerts}
+            </span>
+          )}
+        </Link>
         <Link
           href="/profile"
           aria-label="Open my profile"

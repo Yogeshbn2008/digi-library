@@ -13,6 +13,8 @@ export interface Book extends RowDataPacket {
   remarks: string | null;
   status: "available" | "borrowed" | "lost" | "unverified";
   due_date: Date | null;
+  queue_length: number;
+  hold_until: Date | null;
 }
 
 function buildWhere(q?: string, genre?: string) {
@@ -66,7 +68,12 @@ export async function searchBooks({
   const current = Math.min(Math.max(1, page), pages);
 
   const [books] = await pool.query<Book[]>(
-    `SELECT * FROM books ${where} ORDER BY title LIMIT ? OFFSET ?`,
+        `SELECT books.*,
+       (SELECT COUNT(*) FROM reservations r
+         WHERE r.book_id = books.id AND r.status IN ('waiting','ready')) AS queue_length,
+       (SELECT MAX(r2.expires_at) FROM reservations r2
+         WHERE r2.book_id = books.id AND r2.status = 'ready' AND r2.expires_at > NOW()) AS hold_until
+     FROM books ${where} ORDER BY title, id LIMIT ? OFFSET ?`,
     [...params, pageSize, (current - 1) * pageSize]
   );
   return { books, total, page: current, pages };

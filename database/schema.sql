@@ -90,3 +90,22 @@ CREATE TABLE IF NOT EXISTS student_sessions (
   INDEX idx_sessions_student (student_id),
   FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE
 );
+
+CREATE TABLE IF NOT EXISTS reservations (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  book_id INT NOT NULL,
+  student_id INT NOT NULL,
+  status ENUM('waiting','ready','fulfilled','cancelled','expired') NOT NULL DEFAULT 'waiting',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  ready_at DATETIME NULL,
+  expires_at DATETIME NULL,
+  closed_at DATETIME NULL,
+  active_key VARCHAR(30) GENERATED ALWAYS AS (
+    IF(status IN ('waiting','ready'), CONCAT(book_id, '-', student_id), NULL)
+  ) STORED,
+  UNIQUE KEY uniq_active_reservation (active_key),
+  INDEX idx_res_book (book_id, status, created_at),
+  INDEX idx_res_student (student_id, status),
+  FOREIGN KEY (book_id) REFERENCES books(id),
+  FOREIGN KEY (student_id) REFERENCES students(id)
+);

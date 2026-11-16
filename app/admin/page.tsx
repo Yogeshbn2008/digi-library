@@ -103,6 +103,10 @@ async function AdminContent({ searchParams }: { searchParams: SearchParams }) {
             <span className="badge badge-warning ml-1">{pendingStudents}</span>
           )}
         </Link>
+        <Link href="/admin/reminders" className="card card-interactive p-4 text-center animate-fade-in group">
+          <span className="text-2xl block mb-2 group-hover:scale-110 transition-transform">⏰</span>
+          <span className="text-sm font-medium">Reminders and reservations</span>
+        </Link>
         <Link href="/admin/loans" className="card card-interactive p-4 text-center animate-fade-in group">
           <span className="text-2xl block mb-2 group-hover:scale-110 transition-transform">📋</span>
           <span className="text-sm font-medium">Loan History</span>

@@ -7,6 +7,7 @@ import { RowDataPacket } from "mysql2";
 import { pool } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
 import { logAction } from "@/lib/audit";
+import { cancelAllForStudent } from "@/lib/reservations";
 
 const ALLOWED = ["approved", "rejected", "blocked"];
 
@@ -36,8 +37,19 @@ export async function setStudentStatus(formData: FormData) {
     [status, admin.username, id]
   );
   // Anything other than approved logs the student out of every device
-  if (status !== "approved") {
+    if (status !== "approved") {
     await pool.query("DELETE FROM student_sessions WHERE student_id = ?", [id]);
+    const conn = await pool.getConnection();
+    try {
+      await conn.beginTransaction();
+      await cancelAllForStudent(conn, id);
+      await conn.commit();
+    } catch (err) {
+      await conn.rollback();
+      throw err;
+    } finally {
+      conn.release();
+    }
   }
 
   await logAction(admin, `student.${status}`, student.registration_no, student.name);
