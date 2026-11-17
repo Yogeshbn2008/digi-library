@@ -215,3 +215,24 @@ export async function changeStudentPassword(formData: FormData) {
 
   redirect(toProfile("msg", "Password changed. Your other devices were logged out."));
 }
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+export async function updateEmailPrefs(formData: FormData) {
+  const student = await requireStudent();
+  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  const optIn = formData.get("email_reminders") === "on";
+
+  if (optIn && (!EMAIL_PATTERN.test(email) || email.length > 254)) {
+    redirect(toProfile("error", "Enter a valid email address to receive reminders."));
+  }
+
+  // Only keep the address while the student has opted in
+  await pool.query(
+    "UPDATE students SET email = ?, email_reminders = ? WHERE id = ?",
+    [optIn ? email : null, optIn ? 1 : 0, student.id]
+  );
+
+  revalidatePath("/profile");
+  redirect(toProfile("msg", optIn ? "Email reminders are on." : "Email reminders are off."));
+}

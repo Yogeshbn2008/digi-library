@@ -1,7 +1,8 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { requireStudent, getStudentLoans } from "@/lib/student-auth";
-import { logoutStudent, changeStudentPassword, updateRoom } from "../student-actions";
+import { logoutStudent, changeStudentPassword, updateRoom, updateEmailPrefs } from "../student-actions";
+import { getEmailPrefs } from "@/lib/reminders";
 
 type SearchParams = Promise<{ msg?: string; error?: string }>;
 
@@ -28,7 +29,7 @@ async function ProfileContent({ searchParams }: { searchParams: SearchParams }) 
   const { msg, error } = await searchParams;
   const loans = await getStudentLoans(student.registration_no);
   const borrowedNow = loans.filter((l) => !l.return_date).length;
-
+  const prefs = await getEmailPrefs(student.id);
   const card = "rounded-lg border border-gray-300 p-4 dark:border-gray-700";
   const field = "w-full rounded border border-gray-300 p-2.5 dark:border-gray-700 dark:bg-gray-900";
   const primary = "rounded-md bg-indigo-600 px-4 py-2.5 font-medium text-white hover:bg-indigo-500";
@@ -95,6 +96,24 @@ async function ProfileContent({ searchParams }: { searchParams: SearchParams }) 
               <input id="confirm" name="confirm" type="password" required minLength={8} maxLength={72} autoComplete="new-password" className={field} />
             </div>
             <button className={primary}>Update password</button>
+          </form>
+        </section>
+                <section className={`${card} md:col-span-2`}>
+          <h2 className="mb-1 font-semibold">Email reminders (optional)</h2>
+          <p className="mb-3 text-sm text-gray-600 dark:text-gray-400">
+            Get an email when a book is due soon or overdue, or when a book you reserved is ready.
+            You can turn this off any time. Your email is deleted when you turn it off.
+          </p>
+          <form action={updateEmailPrefs} className="space-y-3">
+            <div>
+              <label htmlFor="email" className="mb-1 block text-sm text-gray-600 dark:text-gray-400">Email address</label>
+              <input id="email" name="email" type="email" defaultValue={prefs.email ?? ""} maxLength={254} autoComplete="email" className={field} />
+            </div>
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" name="email_reminders" defaultChecked={Boolean(prefs.email_reminders)} />
+              Send me email reminders
+            </label>
+            <button className={primary}>Save</button>
           </form>
         </section>
       </div>

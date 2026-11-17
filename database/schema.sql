@@ -109,3 +109,17 @@ CREATE TABLE IF NOT EXISTS reservations (
   FOREIGN KEY (book_id) REFERENCES books(id),
   FOREIGN KEY (student_id) REFERENCES students(id)
 );
+
+ALTER TABLE students
+  ADD COLUMN email VARCHAR(254) NULL AFTER room_no,
+  ADD COLUMN email_reminders TINYINT(1) NOT NULL DEFAULT 0 AFTER email;
+
+CREATE TABLE IF NOT EXISTS reminder_log (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  student_id INT NOT NULL,
+  kind VARCHAR(20) NOT NULL,
+  ref_id INT NOT NULL,
+  sent_on DATE NOT NULL,
+  UNIQUE KEY uniq_reminder (kind, ref_id, sent_on),
+  INDEX idx_reminder_student (student_id)
+);
