@@ -23,10 +23,14 @@ The hostel library holds more than 1,100 books and is run by a student library c
 ## Features
 
 **For students**
-- Request access with a registration number, name and password (and an optional hostel code); the committee approves each request
+- Request access with a registration number, name, room number and password (and an optional hostel code); the committee approves each request
 - Search by title, author or book code, filter by category, paginated results
 - Availability at a glance: available, borrowed (with due date), or not available
 - "My books" page: books borrowed now, due dates, overdue flag and history
+- Profile page (top-right chip): name, registration number, editable room number and password change
+- Reserve borrowed books: a queue with a 2-day hold when the book is returned
+- Reminders for due and overdue books and ready reservations, in the site and (opt-in) by email
+- One login page with Student and Committee tabs; only one role is logged in per browser at a time
 - Kannada titles work end to end (UTF-8)
 - Borrower names are never shown to other students
 
@@ -38,6 +42,7 @@ The hostel library holds more than 1,100 books and is run by a student library c
 - Loan history with filters, and reports (most borrowed books, loans by category and month)
 - Bulk CSV import (validated, all-or-nothing, safe to repeat) and CSV export of books and loans
 - Manage admin accounts: change password, add and deactivate admins
+- Reminders and reservations page: loans overdue or due soon (with room numbers) and the reservation queue
 - Audit log of who did what and when
 
 ## Tech stack
@@ -76,10 +81,12 @@ MySQL
 | `books` | One row per physical copy: unique `book_code`, title, author, category, price, donated, remarks, status, due date |
 | `loans` | One row per issue: book, borrower name and registration number, issue/due/return dates, and which admin issued it |
 | `admins` | Committee accounts: username, bcrypt hash, active flag and the single allowed session id |
-| `students` | Access requests and accounts: registration number, name, bcrypt hash, status (`pending`, `approved`, `rejected`, `blocked`) |
+| `students` | Access requests and accounts: registration number, name, room number, bcrypt hash, status (`pending`, `approved`, `rejected`, `blocked`) |
 | `student_sessions` | Student sessions: only a SHA-256 hash of the token is stored, with an expiry |
 | `login_attempts` | Failed and successful logins, used for rate limiting |
 | `audit_log` | Append-only record of admin actions |
+| `reservations` | Queue of students waiting for a borrowed book: waiting, ready (2-day hold), fulfilled, cancelled, expired |
+| `reminder_log` | Which email reminders were already sent, so nobody gets duplicates |
 
 Book statuses: `available`, `borrowed`, `lost`, `unverified`. A loan with `return_date IS NULL` is still open. The full schema is in [`database/schema.sql`](database/schema.sql).
 
@@ -102,9 +109,10 @@ Book statuses: `available`, `borrowed`, `lost`, `unverified`. A loan with `retur
 ```
 app/
   page.tsx                       catalog (login required by default)
-  login/, register/, my-books/   student pages
+  login/ (Student + Committee tabs), register/, my-books/, profile/
   student-actions.ts             request access, log in, log out
   api/books/route.ts             JSON API for the catalog (login required)
+  api/cron/daily/route.ts        daily job: expire reservation holds, send reminders
   error.tsx, not-found.tsx, robots.ts
   admin/
     page.tsx                     dashboard
@@ -117,8 +125,9 @@ app/
     import-actions.ts            CSV import
     admin-actions.ts             change password, add and deactivate admins
     students-actions.ts          approve, reject, block, reset password
-components/                      Pager, DeleteButton
-lib/                             db, queries, auth, student-auth, rate-limit, audit, csv, dates
+components/                      Pager, DeleteButton, AccountNav
+lib/                             db, queries, auth, student-auth, rate-limit, audit, csv, dates,
+                                 reservations, reminders, mailer
 database/schema.sql              table definitions
 scripts/                         create-admin.mjs, check-db.mjs
 ```
@@ -152,6 +161,9 @@ Quote the password if it contains `#`. Optional settings:
 | `DB_CA` | The provider's CA certificate text, to verify the server |
 | `JOIN_CODE` | A hostel code students must enter when requesting access |
 | `PUBLIC_CATALOG=true` | Make the catalog visible without a login (leave unset to require login) |
+| `CRON_SECRET` | Secret the daily job must present (set in Vercel) |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`, `SITE_URL` | Optional email reminders over SMTP |
+| `MAIL_DRY_RUN=true` | Print emails to the terminal instead of sending (for local tests) |
 
 3. Create the first admin account:
 
@@ -165,7 +177,7 @@ node --env-file=.env.local scripts/create-admin.mjs
 npm run dev
 ```
 
-Open http://localhost:3000. Students use `/login`; the committee signs in at `/admin/login`. For a quick local look at the catalog without creating a student, set `PUBLIC_CATALOG=true` in `.env.local`.
+Open http://localhost:3000. Students and the committee both log in at `/login` (Student and Committee tabs); the old `/admin/login` address redirects to the Committee tab. For a quick local look at the catalog without creating a student, set `PUBLIC_CATALOG=true` in `.env.local`.
 
 ## CSV import format
 
@@ -187,6 +199,7 @@ book_code,title,author,category,price,donated,status,remarks
 - **Database:** Aiven free MySQL. Connection settings and secrets are environment variables in the Vercel project (secrets are stored as Secret type).
 - Free database tiers can power off after long inactivity, so check the provider console if a database error appears. A friendly error page explains problems to visitors.
 - Deployment order matters when code and database change together: create new tables first, then push the code that uses them.
+- A daily Vercel cron job (`vercel.json`) expires old reservation holds and sends opt-in email reminders.
 
 ## Roadmap
 
@@ -200,7 +213,8 @@ book_code,title,author,category,price,donated,status,remarks
 - [x] Student accounts with admin approval and a "My books" page
 - [x] Deployment with verified TLS
 - [ ] Automated tests and a CI workflow
-- [ ] Overdue reminders and book reservations
+- [x] Book reservations with a 2-day hold
+- [x] Reminders in the site and opt-in email reminders (daily job)
 - [ ] Two-factor sign-in for admins
 
 ## Known limitations
