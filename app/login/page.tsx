@@ -20,16 +20,30 @@ const ADMIN_MESSAGES: Record<string, string> = {
 
 export default function LoginPage({ searchParams }: { searchParams: SearchParams }) {
   return (
-    <main className="mx-auto max-w-sm p-6">
-      <div className="mb-6 text-center">
-        <h1 className="text-2xl font-bold">Hostel Library</h1>
-        <p className="text-sm text-gray-600 dark:text-gray-400">
-          Log in to search books and see your loans
+    <main className="flex min-h-[80vh] items-center justify-center px-6 py-12">
+      <div className="w-full max-w-sm animate-fade-in-up">
+        <div className="mb-7 text-center">
+          <p className="eyebrow mb-2">Resident Archive</p>
+          <h1 className="font-display text-3xl font-semibold text-foreground">
+            Hostel Library
+          </h1>
+          <p className="mt-1.5 text-sm text-muted">
+            Sign in to browse the catalog and manage your loans
+          </p>
+        </div>
+
+        <div className="card p-6">
+          <Suspense>
+            <LoginPanel searchParams={searchParams} />
+          </Suspense>
+        </div>
+
+        <p className="mt-6 text-center text-sm">
+          <Link href="/" className="text-muted transition-colors hover:text-foreground">
+            ← Back to the library
+          </Link>
         </p>
       </div>
-      <Suspense>
-        <LoginPanel searchParams={searchParams} />
-      </Suspense>
     </main>
   );
 }
@@ -38,12 +52,10 @@ async function LoginPanel({ searchParams }: { searchParams: SearchParams }) {
   const { as, error, msg } = await searchParams;
   const committee = as === "committee";
 
-  const tab = "flex-1 rounded-md py-2 text-center text-sm font-medium";
-  const active = "bg-indigo-600 text-white";
-  const idle = "text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800";
-  const field = "w-full rounded border border-gray-300 p-2.5 dark:border-gray-700 dark:bg-gray-900";
-  const label = "mb-1 block text-sm text-gray-600 dark:text-gray-400";
-  const button = "w-full rounded-md bg-indigo-600 py-2.5 font-medium text-white hover:bg-indigo-500";
+  const tab = "flex-1 rounded-md py-2 text-center text-sm font-medium transition-colors";
+  const active = "bg-primary text-primary-fg shadow-xs";
+  const idle = "text-muted hover:text-foreground";
+  const label = "mb-1.5 block text-xs font-medium uppercase tracking-wider text-muted";
 
   const messages = committee ? ADMIN_MESSAGES : STUDENT_MESSAGES;
 
@@ -52,7 +64,7 @@ async function LoginPanel({ searchParams }: { searchParams: SearchParams }) {
       <nav
         role="tablist"
         aria-label="Login type"
-        className="mb-5 flex gap-1 rounded-lg border border-gray-300 p-1 dark:border-gray-700"
+        className="mb-5 flex gap-1 rounded-lg border border-border bg-muted-bg p-1"
       >
         <Link role="tab" aria-selected={!committee} href="/login" className={`${tab} ${!committee ? active : idle}`}>
           Student
@@ -62,54 +74,51 @@ async function LoginPanel({ searchParams }: { searchParams: SearchParams }) {
         </Link>
       </nav>
 
-      {!committee && msg && (
-        <p className="mb-3 rounded bg-green-100 p-2 text-sm text-green-800 dark:bg-green-900 dark:text-green-100">{msg}</p>
-      )}
+      {!committee && msg && <div className="alert alert-success mb-4">{msg}</div>}
       {error && (
-        <p className="mb-3 rounded bg-red-100 p-2 text-sm text-red-700 dark:bg-red-900 dark:text-red-100">
+        <div className="alert alert-danger mb-4">
           {messages[error] ?? messages["1"]}
-        </p>
+        </div>
       )}
 
       {committee ? (
         <>
-          <form action={loginAdmin} className="space-y-3">
+          <form action={loginAdmin} className="space-y-4">
             <div>
               <label htmlFor="username" className={label}>Username</label>
-              <input id="username" name="username" required autoComplete="username" className={field} />
+              <input id="username" name="username" required autoComplete="username" className="input" />
             </div>
             <div>
               <label htmlFor="password" className={label}>Password</label>
-              <input id="password" name="password" type="password" required autoComplete="current-password" className={field} />
+              <input id="password" name="password" type="password" required autoComplete="current-password" className="input" />
             </div>
-            <button className={button}>Log in as committee</button>
+            <button className="btn-primary w-full">Log in as committee</button>
           </form>
-          <p className="mt-4 text-center text-sm text-gray-600 dark:text-gray-400">
-            For library committee members only.
+          <p className="mt-4 text-center text-xs text-muted">
+            Authorized library committee members only.
           </p>
         </>
       ) : (
         <>
-          <form action={loginStudent} className="space-y-3">
+          <form action={loginStudent} className="space-y-4">
             <div>
               <label htmlFor="registration_no" className={label}>Registration number</label>
-              <input id="registration_no" name="registration_no" required maxLength={30} autoComplete="username" className={field} />
+              <input id="registration_no" name="registration_no" required maxLength={30} autoComplete="username" className="input font-mono" />
             </div>
             <div>
               <label htmlFor="password" className={label}>Password</label>
-              <input id="password" name="password" type="password" required autoComplete="current-password" className={field} />
+              <input id="password" name="password" type="password" required autoComplete="current-password" className="input" />
             </div>
-            <button className={button}>Log in</button>
+            <button className="btn-primary w-full">Sign in</button>
           </form>
-          <p className="mt-4 text-center text-sm text-gray-600 dark:text-gray-400">
-            New student? <Link href="/register" className="text-indigo-600 underline dark:text-indigo-400">Request access</Link>
+          <p className="mt-5 text-center text-sm text-muted">
+            New resident?{" "}
+            <Link href="/register" className="font-medium text-foreground underline decoration-accent underline-offset-4 hover:text-accent">
+              Request access
+            </Link>
           </p>
         </>
       )}
-
-      <p className="mt-3 text-center text-sm">
-        <Link href="/" className="underline">Back to the library</Link>
-      </p>
     </>
   );
 }

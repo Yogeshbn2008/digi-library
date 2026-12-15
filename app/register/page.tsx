@@ -6,14 +6,31 @@ type SearchParams = Promise<{ error?: string }>;
 
 export default function RegisterPage({ searchParams }: { searchParams: SearchParams }) {
   return (
-    <main className="mx-auto max-w-sm p-6">
-      <h1 className="mb-1 text-2xl font-bold">Request access</h1>
-      <p className="mb-4 text-sm text-gray-600 dark:text-gray-400">
-        Send your details to the library committee. You can log in after they approve you.
-      </p>
-      <Suspense>
-        <RegisterForm searchParams={searchParams} />
-      </Suspense>
+    <main className="flex min-h-[80vh] items-center justify-center px-6 py-12">
+      <div className="w-full max-w-sm animate-fade-in-up">
+        <div className="mb-7 text-center">
+          <p className="eyebrow mb-2">Membership</p>
+          <h1 className="font-display text-3xl font-semibold text-foreground">
+            Request access
+          </h1>
+          <p className="mt-1.5 text-sm text-muted">
+            Submit your hostel details. You can sign in once the committee approves your request.
+          </p>
+        </div>
+
+        <div className="card p-6">
+          <Suspense>
+            <RegisterForm searchParams={searchParams} />
+          </Suspense>
+        </div>
+
+        <p className="mt-6 text-center text-sm text-muted">
+          Already approved?{" "}
+          <Link href="/login" className="font-medium text-foreground underline decoration-accent underline-offset-4 hover:text-accent">
+            Sign in
+          </Link>
+        </p>
+      </div>
     </main>
   );
 }
@@ -21,49 +38,40 @@ export default function RegisterPage({ searchParams }: { searchParams: SearchPar
 async function RegisterForm({ searchParams }: { searchParams: SearchParams }) {
   const { error } = await searchParams;
   const needsCode = Boolean(process.env.JOIN_CODE);
-
-  const field = "w-full rounded border border-gray-300 p-2.5 dark:border-gray-700 dark:bg-gray-900";
-  const label = "mb-1 block text-sm text-gray-600 dark:text-gray-400";
+  const label = "mb-1.5 block text-xs font-medium uppercase tracking-wider text-muted";
 
   return (
     <>
-      {error && (
-        <p className="mb-3 rounded bg-red-100 p-2 text-sm text-red-700 dark:bg-red-900 dark:text-red-100">{error}</p>
-      )}
-      <form action={registerStudent} className="space-y-3">
+      {error && <div className="alert alert-danger mb-4">{error}</div>}
+      <form action={registerStudent} className="space-y-4">
         {needsCode && (
           <div>
-            <label htmlFor="join_code" className={label}>Hostel code (ask the committee)</label>
-            <input id="join_code" name="join_code" required maxLength={64} autoComplete="off" className={field} />
+            <label htmlFor="join_code" className={label}>Hostel code (ask committee)</label>
+            <input id="join_code" name="join_code" required maxLength={64} autoComplete="off" className="input font-mono" />
           </div>
         )}
         <div>
           <label htmlFor="registration_no" className={label}>Registration number</label>
-          <input id="registration_no" name="registration_no" required maxLength={30} autoComplete="username" className={field} />
+          <input id="registration_no" name="registration_no" required maxLength={30} autoComplete="username" className="input font-mono" />
         </div>
         <div>
           <label htmlFor="name" className={label}>Full name</label>
-          <input id="name" name="name" required maxLength={100} autoComplete="name" className={field} />
+          <input id="name" name="name" required maxLength={100} autoComplete="name" className="input" />
         </div>
         <div>
-          <label htmlFor="room_no" className={label}>Room number (for example B-214)</label>
-          <input id="room_no" name="room_no" required maxLength={10} autoComplete="off" className={field} />
+          <label htmlFor="room_no" className={label}>Room number (e.g. B-214)</label>
+          <input id="room_no" name="room_no" required maxLength={10} autoComplete="off" className="input font-mono" />
         </div>
         <div>
-          <label htmlFor="password" className={label}>Password (8 or more characters)</label>
-          <input id="password" name="password" type="password" required minLength={8} maxLength={72} autoComplete="new-password" className={field} />
+          <label htmlFor="password" className={label}>Password (8+ characters)</label>
+          <input id="password" name="password" type="password" required minLength={8} maxLength={72} autoComplete="new-password" className="input" />
         </div>
         <div>
           <label htmlFor="confirm" className={label}>Repeat password</label>
-          <input id="confirm" name="confirm" type="password" required minLength={8} maxLength={72} autoComplete="new-password" className={field} />
+          <input id="confirm" name="confirm" type="password" required minLength={8} maxLength={72} autoComplete="new-password" className="input" />
         </div>
-        <button className="w-full rounded-md bg-indigo-600 py-2.5 font-medium text-white hover:bg-indigo-500">
-          Send request
-        </button>
+        <button className="btn-primary w-full">Send request</button>
       </form>
-      <p className="mt-4 text-sm">
-        Already approved? <Link href="/login" className="text-indigo-600 underline dark:text-indigo-400">Log in</Link>
-      </p>
     </>
   );
 }

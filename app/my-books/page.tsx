@@ -12,8 +12,15 @@ const fmt = (d: Date | null) =>
 
 export default function MyBooksPage({ searchParams }: { searchParams: SearchParams }) {
   return (
-    <main className="mx-auto max-w-3xl p-6">
-      <Suspense fallback={<p className="text-gray-500">Loading...</p>}>
+    <main className="mx-auto max-w-4xl px-6 py-10">
+      <Suspense
+        fallback={
+          <div className="space-y-4 animate-pulse-subtle">
+            <div className="h-8 w-48 rounded bg-muted-bg" />
+            <div className="card p-6"><div className="h-24 rounded bg-muted-bg" /></div>
+          </div>
+        }
+      >
         <MyBooksContent searchParams={searchParams} />
       </Suspense>
     </main>
@@ -51,26 +58,27 @@ async function MyBooksContent({ searchParams }: { searchParams: SearchParams }) 
   }
 
   return (
-    <>
-      <div className="mb-6 flex items-center justify-between gap-3">
+    <div className="animate-fade-in">
+      <header className="mb-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-border pb-6">
         <div>
-          <h1 className="text-2xl font-bold">My books</h1>
-          <p className="text-sm text-gray-600 dark:text-gray-400">
-            {student.name} ({student.registration_no})
+          <p className="eyebrow mb-1.5">Borrower Record</p>
+          <h1 className="font-display text-3xl font-semibold">My books</h1>
+          <p className="mt-1 text-sm text-muted">
+            {student.name} · <span className="font-mono">{student.registration_no}</span>
           </p>
         </div>
-        <Link href="/profile" className="rounded-md border border-gray-400 px-4 py-2 text-sm hover:bg-gray-100 dark:hover:bg-gray-800">
-          My profile
+        <Link href="/profile" className="btn-secondary text-sm">
+          Account &amp; Profile
         </Link>
-      </div>
+      </header>
 
-      {msg && <p className="mb-4 rounded bg-green-100 p-2 text-sm text-green-800 dark:bg-green-900 dark:text-green-100">{msg}</p>}
-      {error && <p className="mb-4 rounded bg-red-100 p-2 text-sm text-red-700 dark:bg-red-900 dark:text-red-100">{error}</p>}
+      {msg && <div className="alert alert-success mb-4">{msg}</div>}
+      {error && <div className="alert alert-danger mb-4">{error}</div>}
 
       {reminders.length > 0 && (
-        <div className="mb-6 rounded-lg bg-amber-100 p-3 text-sm text-amber-900 dark:bg-amber-900 dark:text-amber-100">
-          <div className="mb-1 font-semibold">Reminders</div>
-          <ul className="list-disc space-y-1 pl-5">
+        <div className="alert alert-warning mb-8 flex-col gap-1.5">
+          <div className="font-semibold">Attention needed</div>
+          <ul className="list-disc space-y-1 pl-5 text-sm">
             {reminders.map((t) => (
               <li key={t}>{t}</li>
             ))}
@@ -78,79 +86,112 @@ async function MyBooksContent({ searchParams }: { searchParams: SearchParams }) 
         </div>
       )}
 
-      <h2 className="mb-2 text-lg font-semibold">Borrowed now</h2>
-      {current.length === 0 ? (
-        <p className="mb-6 text-sm text-gray-500">You have no books at the moment.</p>
-      ) : (
-        <ul className="mb-6 space-y-2">
-          {current.map((l) => {
-            const f = flag(l.due_date);
-            return (
-              <li key={l.id} className="rounded-lg border border-gray-300 p-3 dark:border-gray-700">
-                <div className="font-semibold">{l.title}</div>
-                <div className="text-xs text-gray-500">{l.book_code ?? "no code"}</div>
-                <div className="mt-1 text-sm">
-                  Due {fmt(l.due_date)}{" "}
-                  {f === "overdue" && <span className="font-semibold text-red-600">(overdue)</span>}
-                  {f === "soon" && <span className="font-semibold text-amber-600">(due soon)</span>}
+      {/* Borrowed Now */}
+      <section className="mb-10">
+        <div className="mb-4 flex items-center gap-2.5">
+          <h2 className="font-display text-xl font-semibold">Borrowed now</h2>
+          {current.length > 0 && <span className="badge badge-primary">{current.length}</span>}
+        </div>
+        {current.length === 0 ? (
+          <div className="card p-8 text-center">
+            <p className="text-sm font-medium text-foreground">No active loans</p>
+            <p className="mt-1 text-xs text-muted">Browse the catalog to find your next book.</p>
+          </div>
+        ) : (
+          <div className="grid gap-3 sm:grid-cols-2">
+            {current.map((l) => {
+              const f = flag(l.due_date);
+              return (
+                <div
+                  key={l.id}
+                  className={`card p-4 ${f === "overdue" ? "border-danger/40" : ""}`}
+                >
+                  <div className="font-display text-base font-semibold">{l.title}</div>
+                  <div className="mt-0.5 font-mono text-xs text-muted">{l.book_code ?? "No code"}</div>
+                  <div className="mt-3 flex items-center justify-between border-t border-border/60 pt-2.5 text-sm">
+                    <span className="text-muted">Due {fmt(l.due_date)}</span>
+                    {f === "overdue" ? (
+                      <span className="badge badge-danger">Overdue</span>
+                    ) : f === "soon" ? (
+                      <span className="badge badge-warning">Due soon</span>
+                    ) : (
+                      <span className="badge badge-success">On time</span>
+                    )}
+                  </div>
                 </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
+      {/* My Reservations */}
+      <section className="mb-10">
+        <h2 className="font-display text-xl font-semibold mb-4">My reservations</h2>
+        {reservations.length === 0 ? (
+          <div className="card p-6 text-sm text-muted">
+            You have no reservations. Select <strong className="text-foreground">Reserve copy</strong> on a borrowed book in the library.
+          </div>
+        ) : (
+          <ul className="space-y-3">
+            {reservations.map((r) => (
+              <li key={r.id} className="card flex items-center justify-between gap-4 p-4">
+                <div>
+                  <div className="font-display font-semibold">{r.title}</div>
+                  <div className="mt-1 text-sm">
+                    {r.status === "ready" ? (
+                      <span className="font-medium text-success">
+                        Ready for pickup until {fmt(r.expires_at)} — ask the committee.
+                      </span>
+                    ) : (
+                      <span className="text-muted">
+                        Position #{Number(r.position)} in waiting queue
+                      </span>
+                    )}
+                  </div>
+                </div>
+                <form action={cancelReservation}>
+                  <input type="hidden" name="id" value={r.id} />
+                  <button className="btn-secondary py-1.5 px-3 text-xs">Cancel</button>
+                </form>
               </li>
-            );
-          })}
-        </ul>
-      )}
+            ))}
+          </ul>
+        )}
+      </section>
 
-      <h2 className="mb-2 text-lg font-semibold">My reservations</h2>
-      {reservations.length === 0 ? (
-        <p className="mb-6 text-sm text-gray-500">
-          You have no reservations. Use <strong>Reserve</strong> on a borrowed book in the library.
-        </p>
-      ) : (
-        <ul className="mb-6 space-y-2">
-          {reservations.map((r) => (
-            <li key={r.id} className="flex items-center justify-between gap-3 rounded-lg border border-gray-300 p-3 dark:border-gray-700">
-              <div>
-                <div className="font-semibold">{r.title}</div>
-                <div className="text-sm">
-                  {r.status === "ready" ? (
-                    <span className="text-green-700 dark:text-green-400">
-                      Ready for you until {fmt(r.expires_at)}. Ask the committee for it.
-                    </span>
-                  ) : (
-                    <span className="text-gray-600 dark:text-gray-400">
-                      Number {Number(r.position)} in line
-                    </span>
-                  )}
-                </div>
-              </div>
-              <form action={cancelReservation}>
-                <input type="hidden" name="id" value={r.id} />
-                <button className="rounded-md border border-gray-400 px-3 py-1.5 text-sm hover:bg-gray-100 dark:hover:bg-gray-800">
-                  Cancel
-                </button>
-              </form>
-            </li>
-          ))}
-        </ul>
-      )}
+      {/* Loan History */}
+      <section className="mb-8">
+        <h2 className="font-display text-xl font-semibold mb-4">Reading history</h2>
+        {past.length === 0 ? (
+          <div className="card p-6 text-sm text-muted">No returned books recorded yet.</div>
+        ) : (
+          <div className="table-wrapper">
+            <table>
+              <thead>
+                <tr>
+                  <th>Title</th>
+                  <th>Borrowed</th>
+                  <th>Returned</th>
+                </tr>
+              </thead>
+              <tbody>
+                {past.map((l) => (
+                  <tr key={l.id}>
+                    <td className="font-medium">{l.title}</td>
+                    <td className="text-muted">{fmt(l.issue_date)}</td>
+                    <td><span className="badge badge-success">{fmt(l.return_date)}</span></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
 
-      <h2 className="mb-2 text-lg font-semibold">History</h2>
-      {past.length === 0 ? (
-        <p className="mb-6 text-sm text-gray-500">No returned books yet.</p>
-      ) : (
-        <ul className="mb-6 space-y-1 text-sm">
-          {past.map((l) => (
-            <li key={l.id}>
-              {l.title}{" "}
-              <span className="text-gray-500">
-                - borrowed {fmt(l.issue_date)}, returned {fmt(l.return_date)}
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
-
-      <Link href="/" className="underline">Back to the library</Link>
-    </>
+      <Link href="/" className="text-sm text-muted transition-colors hover:text-foreground">
+        ← Back to the library
+      </Link>
+    </div>
   );
 }

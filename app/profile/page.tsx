@@ -16,8 +16,8 @@ const initials = (name: string) =>
 
 export default function ProfilePage({ searchParams }: { searchParams: SearchParams }) {
   return (
-    <main className="mx-auto max-w-3xl p-6">
-      <Suspense fallback={<p className="text-gray-500">Loading...</p>}>
+    <main className="mx-auto max-w-4xl px-6 py-10">
+      <Suspense fallback={<div className="card p-8 animate-pulse-subtle"><div className="h-32 rounded bg-muted-bg" /></div>}>
         <ProfileContent searchParams={searchParams} />
       </Suspense>
     </main>
@@ -30,101 +30,109 @@ async function ProfileContent({ searchParams }: { searchParams: SearchParams }) 
   const loans = await getStudentLoans(student.registration_no);
   const borrowedNow = loans.filter((l) => !l.return_date).length;
   const prefs = await getEmailPrefs(student.id);
-  const card = "rounded-lg border border-gray-300 p-4 dark:border-gray-700";
-  const field = "w-full rounded border border-gray-300 p-2.5 dark:border-gray-700 dark:bg-gray-900";
-  const primary = "rounded-md bg-indigo-600 px-4 py-2.5 font-medium text-white hover:bg-indigo-500";
-  const row = "flex items-center justify-between gap-3 border-b border-gray-200 py-2 text-sm dark:border-gray-800";
+
+  const label = "mb-1.5 block text-xs font-medium uppercase tracking-wider text-muted";
+  const row = "flex items-center justify-between gap-3 border-b border-border/70 py-2.5 text-sm";
 
   return (
-    <>
-      <div className="mb-6 flex items-center gap-4">
-        <div className="flex h-14 w-14 items-center justify-center rounded-full bg-indigo-600 text-lg font-semibold text-white">
-          {initials(student.name)}
+    <div className="animate-fade-in">
+      <header className="mb-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border pb-6">
+        <div className="flex items-center gap-4">
+          <div className="flex h-14 w-14 items-center justify-center rounded-full bg-primary font-display text-xl font-semibold text-primary-fg">
+            {initials(student.name)}
+          </div>
+          <div>
+            <h1 className="font-display text-2xl font-semibold">{student.name}</h1>
+            <div className="mt-1 flex items-center gap-2">
+              <span className="badge badge-success">Approved resident</span>
+              <span className="font-mono text-xs text-muted">{student.registration_no}</span>
+            </div>
+          </div>
         </div>
-        <div>
-          <h1 className="text-2xl font-bold">{student.name}</h1>
-          <span className="mt-1 inline-block rounded-full bg-green-100 px-3 py-0.5 text-xs text-green-800 dark:bg-green-900 dark:text-green-100">
-            Approved
-          </span>
-        </div>
-      </div>
+        <form action={logoutStudent}>
+          <button className="btn-secondary text-sm">Log out</button>
+        </form>
+      </header>
 
-      {msg && <p className="mb-4 rounded bg-green-100 p-2 text-sm text-green-800 dark:bg-green-900 dark:text-green-100">{msg}</p>}
-      {error && <p className="mb-4 rounded bg-red-100 p-2 text-sm text-red-700 dark:bg-red-900 dark:text-red-100">{error}</p>}
+      {msg && <div className="alert alert-success mb-4">{msg}</div>}
+      {error && <div className="alert alert-danger mb-4">{error}</div>}
       {!student.room_no && (
-        <p className="mb-4 rounded bg-amber-100 p-2 text-sm text-amber-900 dark:bg-amber-900 dark:text-amber-100">
-          Please add your room number below so the committee can reach you.
-        </p>
+        <div className="alert alert-warning mb-6">
+          Please add your room number below so the committee can reach you if needed.
+        </div>
       )}
 
-      <div className="grid gap-4 md:grid-cols-2">
-        <section className={card}>
-          <h2 className="mb-2 font-semibold">Your details</h2>
+      <div className="grid gap-6 md:grid-cols-2">
+        <section className="card p-6">
+          <h2 className="font-display text-lg font-semibold mb-3">Resident details</h2>
           <div className={row}>
-            <span className="text-gray-600 dark:text-gray-400">Registration no.</span>
-            <span>{student.registration_no}</span>
+            <span className="text-muted">Registration no.</span>
+            <span className="font-mono">{student.registration_no}</span>
           </div>
           <div className={row}>
-            <span className="text-gray-600 dark:text-gray-400">Books borrowed now</span>
-            <Link href="/my-books" className="underline">{borrowedNow}</Link>
+            <span className="text-muted">Books borrowed now</span>
+            <Link href="/my-books" className="font-medium underline decoration-accent underline-offset-4">
+              {borrowedNow}
+            </Link>
           </div>
-          <form action={updateRoom} className="mt-3">
-            <label htmlFor="room_no" className="mb-1 block text-sm text-gray-600 dark:text-gray-400">Room number</label>
+          <form action={updateRoom} className="mt-4">
+            <label htmlFor="room_no" className={label}>Room number</label>
             <div className="flex gap-2">
-              <input id="room_no" name="room_no" defaultValue={student.room_no ?? ""} required maxLength={10} autoComplete="off" className={field} />
-              <button className="rounded-md border border-gray-400 px-4 hover:bg-gray-100 dark:hover:bg-gray-800">Save</button>
+              <input id="room_no" name="room_no" defaultValue={student.room_no ?? ""} required maxLength={10} autoComplete="off" className="input font-mono" />
+              <button className="btn-secondary shrink-0">Save</button>
             </div>
           </form>
-          <p className="mt-3 text-xs text-gray-500">
-            Your name and registration number can only be changed by the committee.
+          <p className="mt-3 text-xs text-muted">
+            Name and registration number can only be updated by the committee.
           </p>
         </section>
 
-        <section className={card}>
-          <h2 className="mb-2 font-semibold">Change password</h2>
-          <form action={changeStudentPassword} className="space-y-3">
+        <section className="card p-6">
+          <h2 className="font-display text-lg font-semibold mb-4">Change password</h2>
+          <form action={changeStudentPassword} className="space-y-3.5">
             <div>
-              <label htmlFor="current" className="mb-1 block text-sm text-gray-600 dark:text-gray-400">Current password</label>
-              <input id="current" name="current" type="password" required autoComplete="current-password" className={field} />
+              <label htmlFor="current" className={label}>Current password</label>
+              <input id="current" name="current" type="password" required autoComplete="current-password" className="input" />
             </div>
             <div>
-              <label htmlFor="next" className="mb-1 block text-sm text-gray-600 dark:text-gray-400">New password (8 or more characters)</label>
-              <input id="next" name="next" type="password" required minLength={8} maxLength={72} autoComplete="new-password" className={field} />
+              <label htmlFor="next" className={label}>New password (8+ characters)</label>
+              <input id="next" name="next" type="password" required minLength={8} maxLength={72} autoComplete="new-password" className="input" />
             </div>
             <div>
-              <label htmlFor="confirm" className="mb-1 block text-sm text-gray-600 dark:text-gray-400">Repeat new password</label>
-              <input id="confirm" name="confirm" type="password" required minLength={8} maxLength={72} autoComplete="new-password" className={field} />
+              <label htmlFor="confirm" className={label}>Repeat new password</label>
+              <input id="confirm" name="confirm" type="password" required minLength={8} maxLength={72} autoComplete="new-password" className="input" />
             </div>
-            <button className={primary}>Update password</button>
+            <button className="btn-primary w-full sm:w-auto">Update password</button>
           </form>
         </section>
-                <section className={`${card} md:col-span-2`}>
-          <h2 className="mb-1 font-semibold">Email reminders (optional)</h2>
-          <p className="mb-3 text-sm text-gray-600 dark:text-gray-400">
-            Get an email when a book is due soon or overdue, or when a book you reserved is ready.
-            You can turn this off any time. Your email is deleted when you turn it off.
+
+        <section className="card p-6 md:col-span-2">
+          <h2 className="font-display text-lg font-semibold mb-1">Email reminders (optional)</h2>
+          <p className="mb-4 text-sm text-muted">
+            Receive an email when a book is due soon, overdue, or when a reserved copy becomes ready. Turning this off deletes your stored email.
           </p>
-          <form action={updateEmailPrefs} className="space-y-3">
+          <form action={updateEmailPrefs} className="space-y-4 max-w-md">
             <div>
-              <label htmlFor="email" className="mb-1 block text-sm text-gray-600 dark:text-gray-400">Email address</label>
-              <input id="email" name="email" type="email" defaultValue={prefs.email ?? ""} maxLength={254} autoComplete="email" className={field} />
+              <label htmlFor="email" className={label}>Email address</label>
+              <input id="email" name="email" type="email" defaultValue={prefs.email ?? ""} maxLength={254} autoComplete="email" className="input" />
             </div>
-            <label className="flex items-center gap-2 text-sm">
-              <input type="checkbox" name="email_reminders" defaultChecked={Boolean(prefs.email_reminders)} />
-              Send me email reminders
+            <label className="flex items-center gap-2.5 text-sm cursor-pointer">
+              <input type="checkbox" name="email_reminders" defaultChecked={Boolean(prefs.email_reminders)} className="h-4 w-4 accent-primary" />
+              <span>Send me email reminders</span>
             </label>
-            <button className={primary}>Save</button>
+            <button className="btn-primary">Save preferences</button>
           </form>
         </section>
       </div>
 
-      <div className="mt-6 flex flex-wrap items-center gap-4">
-        <form action={logoutStudent}>
-          <button className="rounded-md border border-gray-400 px-4 py-2.5 hover:bg-gray-100 dark:hover:bg-gray-800">Log out</button>
-        </form>
-        <Link href="/my-books" className="underline">My books</Link>
-        <Link href="/" className="underline">Back to the library</Link>
+      <div className="mt-8 flex flex-wrap items-center gap-5 text-sm">
+        <Link href="/my-books" className="text-muted hover:text-foreground transition-colors">
+          My books
+        </Link>
+        <Link href="/" className="text-muted hover:text-foreground transition-colors">
+          ← Back to the library
+        </Link>
       </div>
-    </>
+    </div>
   );
 }

@@ -7,18 +7,17 @@ export default function Error({
   reset: () => void;
 }) {
   return (
-    <main className="min-h-[70vh] flex items-center justify-center px-6">
-      <div className="text-center animate-fade-in-up max-w-md">
-        <p className="text-6xl mb-6">📡</p>
-        <h1 className="text-2xl font-bold tracking-tight mb-3">
+    <main className="flex min-h-[70vh] items-center justify-center px-6">
+      <div className="max-w-md text-center animate-fade-in-up">
+        <p className="eyebrow mb-2">Service Notice</p>
+        <h1 className="font-display text-3xl font-semibold mb-3">
           Temporarily unavailable
         </h1>
-        <p className="text-muted mb-6 leading-relaxed">
-          Something went wrong while loading the books. This usually fixes itself
-          within a few minutes. Please try again shortly.
+        <p className="text-sm text-muted mb-6 leading-relaxed">
+          Something went wrong while loading the archive. This usually resolves within a few minutes.
         </p>
         <button onClick={() => reset()} className="btn-primary">
-          Try again →
+          Try again
         </button>
       </div>
     </main>

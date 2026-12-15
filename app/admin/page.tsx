@@ -22,14 +22,14 @@ const fmt = (d: Date | null) =>
 
 export default function AdminHome({ searchParams }: { searchParams: SearchParams }) {
   return (
-    <main className="mx-auto max-w-6xl px-6 py-8">
+    <main className="mx-auto max-w-6xl px-6 py-10">
       <Suspense
         fallback={
           <div className="space-y-4 animate-pulse-subtle">
-            <div className="h-8 w-56 bg-muted-bg rounded" />
-            <div className="grid grid-cols-4 gap-4 mt-6">
-              {[...Array(4)].map((_, i) => (
-                <div key={i} className="card p-6"><div className="h-16 bg-muted-bg rounded" /></div>
+            <div className="h-8 w-56 rounded bg-muted-bg" />
+            <div className="mt-6 grid grid-cols-3 gap-4">
+              {[...Array(3)].map((_, i) => (
+                <div key={i} className="card p-6"><div className="h-14 rounded bg-muted-bg" /></div>
               ))}
             </div>
           </div>
@@ -52,98 +52,140 @@ async function AdminContent({ searchParams }: { searchParams: SearchParams }) {
   ]);
   const books = result.books;
 
+  const tile = "card card-interactive flex items-center justify-between gap-3 p-4 text-left animate-fade-in";
+
   return (
     <div className="animate-fade-in">
       {/* Header */}
-      <div className="mb-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <header className="mb-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-border pb-6">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight flex items-center gap-3">
-            <span>🛡️</span> Admin Dashboard
-          </h1>
-          <p className="text-sm text-muted mt-1">Welcome, {admin.name}</p>
+          <p className="eyebrow mb-1.5">Committee Desk</p>
+          <h1 className="font-display text-3xl font-semibold">Admin Dashboard</h1>
+          <p className="mt-1 text-sm text-muted">Signed in as {admin.name}</p>
         </div>
-        <form action={logout}>
-          <button className="btn-secondary text-danger hover:text-danger">
-            Log out
-          </button>
-        </form>
-      </div>
+        <div className="flex items-center gap-3">
+          <Link href="/" className="btn-secondary text-sm">View Catalog</Link>
+          <form action={logout}>
+            <button className="btn-secondary text-sm text-danger">Log out</button>
+          </form>
+        </div>
+      </header>
 
-      {/* Alerts */}
       {msg && <div className="alert alert-success mb-4 animate-slide-in">{msg}</div>}
       {error && <div className="alert alert-danger mb-4 animate-slide-in">{error}</div>}
 
-      {/* Overdue alert */}
+      {/* Overdue Alert */}
       {overdue.length > 0 && (
-        <div className="card border-danger/40 bg-danger-bg/20 p-5 mb-6 animate-slide-in">
-          <h2 className="text-base font-semibold text-danger flex items-center gap-2 mb-3">
-            ⚠️ Overdue ({overdue.length})
-          </h2>
-          <div className="space-y-2">
+        <section className="card mb-8 border-danger/35 p-5 animate-slide-in">
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="font-display text-base font-semibold text-danger">
+              Overdue returns ({overdue.length})
+            </h2>
+            <Link href="/admin/reminders" className="text-xs font-medium text-muted underline underline-offset-4 hover:text-foreground">
+              Open reminder list →
+            </Link>
+          </div>
+          <div className="divide-y divide-border/60">
             {overdue.map((b) => (
-              <div key={b.id} className="flex items-center justify-between text-sm">
+              <div key={b.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
                 <span>
-                  <strong>{b.title}</strong>
-                  <span className="text-muted"> — {b.borrower_name ?? "unknown borrower"}
-                  {b.registration_no ? ` (${b.registration_no})` : ""}</span>
+                  <strong className="font-medium">{b.title}</strong>
+                  <span className="text-muted">
+                    {" "}— {b.borrower_name ?? "unknown"}
+                    {b.registration_no ? ` (${b.registration_no})` : ""}
+                  </span>
                 </span>
                 <span className="badge badge-danger">Due {fmt(b.due_date)}</span>
               </div>
             ))}
           </div>
-        </div>
+        </section>
       )}
 
-      {/* Navigation grid */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-8 stagger">
-        <Link href="/admin/students" className="card card-interactive p-4 text-center animate-fade-in group">
-          <span className="text-2xl block mb-2 group-hover:scale-110 transition-transform">👥</span>
-          <span className="text-sm font-medium">Students</span>
-          {pendingStudents > 0 && (
-            <span className="badge badge-warning ml-1">{pendingStudents}</span>
+      {/* Navigation Grid */}
+      <nav aria-label="Committee sections" className="mb-10 grid grid-cols-1 sm:grid-cols-3 gap-3 stagger">
+        <Link href="/admin/students" className={tile}>
+          <div>
+            <div className="text-sm font-semibold">Student requests</div>
+            <div className="text-xs text-muted">Approve, block &amp; reset passwords</div>
+          </div>
+          {pendingStudents > 0 ? (
+            <span className="badge badge-warning">{pendingStudents} waiting</span>
+          ) : (
+            <span className="text-muted text-sm">→</span>
           )}
         </Link>
-        <Link href="/admin/reminders" className="card card-interactive p-4 text-center animate-fade-in group">
-          <span className="text-2xl block mb-2 group-hover:scale-110 transition-transform">⏰</span>
-          <span className="text-sm font-medium">Reminders and reservations</span>
-        </Link>
-        <Link href="/admin/loans" className="card card-interactive p-4 text-center animate-fade-in group">
-          <span className="text-2xl block mb-2 group-hover:scale-110 transition-transform">📋</span>
-          <span className="text-sm font-medium">Loan History</span>
-        </Link>
-        <Link href="/admin/reports" className="card card-interactive p-4 text-center animate-fade-in group">
-          <span className="text-2xl block mb-2 group-hover:scale-110 transition-transform">📊</span>
-          <span className="text-sm font-medium">Reports</span>
-        </Link>
-        <Link href="/admin/audit" className="card card-interactive p-4 text-center animate-fade-in group">
-          <span className="text-2xl block mb-2 group-hover:scale-110 transition-transform">🔍</span>
-          <span className="text-sm font-medium">Audit Log</span>
-        </Link>
-        <Link href="/admin/admins" className="card card-interactive p-4 text-center animate-fade-in group">
-          <span className="text-2xl block mb-2 group-hover:scale-110 transition-transform">⚙️</span>
-          <span className="text-sm font-medium">Admins</span>
-        </Link>
-        <Link href="/admin/import" className="card card-interactive p-4 text-center animate-fade-in group">
-          <span className="text-2xl block mb-2 group-hover:scale-110 transition-transform">📥</span>
-          <span className="text-sm font-medium">Import CSV</span>
-        </Link>
-        <a href="/admin/export/books" className="card card-interactive p-4 text-center animate-fade-in group">
-          <span className="text-2xl block mb-2 group-hover:scale-110 transition-transform">📤</span>
-          <span className="text-sm font-medium">Export Books</span>
-        </a>
-        <a href="/admin/export/loans" className="card card-interactive p-4 text-center animate-fade-in group">
-          <span className="text-2xl block mb-2 group-hover:scale-110 transition-transform">📤</span>
-          <span className="text-sm font-medium">Export Loans</span>
-        </a>
-      </div>
 
-      {/* Add a book */}
-      <section className="card p-6 mb-8">
-        <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
-          ➕ Add a book
-        </h2>
+        <Link href="/admin/reminders" className={tile}>
+          <div>
+            <div className="text-sm font-semibold">Reminders &amp; reservations</div>
+            <div className="text-xs text-muted">Due soon &amp; hold queues</div>
+          </div>
+          <span className="text-muted text-sm">→</span>
+        </Link>
+
+        <Link href="/admin/loans" className={tile}>
+          <div>
+            <div className="text-sm font-semibold">Loan history</div>
+            <div className="text-xs text-muted">All open, overdue &amp; returned</div>
+          </div>
+          <span className="text-muted text-sm">→</span>
+        </Link>
+
+        <Link href="/admin/reports" className={tile}>
+          <div>
+            <div className="text-sm font-semibold">Reports</div>
+            <div className="text-xs text-muted">Summary counts &amp; trends</div>
+          </div>
+          <span className="text-muted text-sm">→</span>
+        </Link>
+
+        <Link href="/admin/audit" className={tile}>
+          <div>
+            <div className="text-sm font-semibold">Audit log</div>
+            <div className="text-xs text-muted">Committee action trail</div>
+          </div>
+          <span className="text-muted text-sm">→</span>
+        </Link>
+
+        <Link href="/admin/admins" className={tile}>
+          <div>
+            <div className="text-sm font-semibold">Committee accounts</div>
+            <div className="text-xs text-muted">Manage admins &amp; passwords</div>
+          </div>
+          <span className="text-muted text-sm">→</span>
+        </Link>
+
+        <Link href="/admin/import" className={tile}>
+          <div>
+            <div className="text-sm font-semibold">Import CSV</div>
+            <div className="text-xs text-muted">Bulk upload catalog rows</div>
+          </div>
+          <span className="text-muted text-sm">→</span>
+        </Link>
+
+        <a href="/admin/export/books" className={tile}>
+          <div>
+            <div className="text-sm font-semibold">Export books</div>
+            <div className="text-xs text-muted">Download full register (CSV)</div>
+          </div>
+          <span className="text-muted text-sm">↓</span>
+        </a>
+
+        <a href="/admin/export/loans" className={tile}>
+          <div>
+            <div className="text-sm font-semibold">Export loans</div>
+            <div className="text-xs text-muted">Download loan archive (CSV)</div>
+          </div>
+          <span className="text-muted text-sm">↓</span>
+        </a>
+      </nav>
+
+      {/* Add a Book */}
+      <section className="card mb-10 p-6">
+        <h2 className="font-display text-lg font-semibold mb-4">Add a new book</h2>
         <form action={addBook} className="grid gap-3 sm:grid-cols-2">
-          <input name="book_code" placeholder="Book code (e.g. MBBS-120)" required maxLength={30} className="input" />
+          <input name="book_code" placeholder="Book code (e.g. MBBS-120)" required maxLength={30} className="input font-mono" />
           <input name="title" placeholder="Title" required maxLength={255} className="input" />
           <input name="author" placeholder="Author (optional)" maxLength={255} className="input" />
           <input name="genre" list="categories" placeholder="Category" required maxLength={100} className="input" />
@@ -152,35 +194,43 @@ async function AdminContent({ searchParams }: { searchParams: SearchParams }) {
               <option key={g} value={g} />
             ))}
           </datalist>
-          <input name="isbn" placeholder="ISBN (optional)" maxLength={20} className="input" />
-          <button className="btn-primary sm:col-span-2">Add book</button>
+          <input name="isbn" placeholder="ISBN (optional)" maxLength={20} className="input font-mono" />
+          <button className="btn-primary sm:col-span-2">Add to register</button>
         </form>
       </section>
 
-      {/* All books */}
+      {/* All Books */}
       <section>
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-4">
-          <h2 className="text-lg font-semibold flex items-center gap-2">
-            📚 All books
-            <span className="badge badge-muted">{result.total}</span>
-          </h2>
+        <div className="mb-4 flex items-center gap-2.5">
+          <h2 className="font-display text-xl font-semibold">All books</h2>
+          <span className="badge badge-muted font-mono">{result.total}</span>
         </div>
 
-        <form className="card p-4 mb-4 flex flex-col sm:flex-row gap-3">
+        <form className="card mb-4 flex flex-col gap-3 p-3.5 sm:flex-row">
           <div className="relative flex-1">
-            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted">🔍</span>
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.75"
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"
+            >
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.5-3.5" strokeLinecap="round" />
+            </svg>
             <input
               name="q"
               defaultValue={q}
-              placeholder="Search title, author, code, borrower or reg. no."
-              className="input pl-10"
+              placeholder="Search title, author, code, borrower, or registration no."
+              className="input pl-9"
             />
           </div>
-          <button className="btn-primary">Search</button>
+          <button className="btn-primary shrink-0 px-6">Search</button>
         </form>
 
         <div className="table-wrapper">
-          <table className="min-w-[720px]">
+          <table className="min-w-[740px]">
             <thead>
               <tr>
                 <th>Title</th>
@@ -195,9 +245,9 @@ async function AdminContent({ searchParams }: { searchParams: SearchParams }) {
               {books.map((b) => (
                 <tr key={b.id}>
                   <td>
-                    <span className="font-medium">{b.title}</span>
-                    <div className="text-xs text-muted mt-0.5">
-                      {b.book_code ?? "no code"} · {b.author ?? "no author"}
+                    <span className="font-medium text-foreground">{b.title}</span>
+                    <div className="mt-0.5 text-xs text-muted">
+                      <span className="font-mono">{b.book_code ?? "no code"}</span> · {b.author ?? "no author"}
                     </div>
                   </td>
                   <td><span className="badge badge-muted">{b.genre}</span></td>
@@ -211,9 +261,14 @@ async function AdminContent({ searchParams }: { searchParams: SearchParams }) {
                     )}
                   </td>
                   <td className="text-sm">
-                    {b.borrower_name
-                      ? <><span className="font-medium">{b.borrower_name}</span> <span className="text-muted text-xs">({b.registration_no})</span></>
-                      : <span className="text-muted">—</span>}
+                    {b.borrower_name ? (
+                      <>
+                        <span className="font-medium">{b.borrower_name}</span>{" "}
+                        <span className="font-mono text-xs text-muted">({b.registration_no})</span>
+                      </>
+                    ) : (
+                      <span className="text-muted">—</span>
+                    )}
                   </td>
                   <td className="text-sm text-muted">
                     {b.status === "borrowed" ? fmt(b.due_date) : "—"}
@@ -221,17 +276,17 @@ async function AdminContent({ searchParams }: { searchParams: SearchParams }) {
                   <td>
                     <div className="flex flex-wrap items-center gap-2">
                       {b.status === "available" && (
-                        <Link href={`/admin/books/${b.id}/issue`} className="btn-primary text-xs py-1 px-3">
+                        <Link href={`/admin/books/${b.id}/issue`} className="btn-primary py-1 px-3 text-xs">
                           Issue
                         </Link>
                       )}
                       {b.status === "borrowed" && (
                         <form action={returnBook}>
                           <input type="hidden" name="bookId" value={b.id} />
-                          <button className="btn-secondary text-xs py-1 px-3 text-warning hover:text-warning">Return</button>
+                          <button className="btn-secondary py-1 px-3 text-xs text-warning">Return</button>
                         </form>
                       )}
-                      <Link href={`/admin/books/${b.id}/edit`} className="btn-secondary text-xs py-1 px-3">
+                      <Link href={`/admin/books/${b.id}/edit`} className="btn-secondary py-1 px-3 text-xs">
                         Edit
                       </Link>
                       <form action={deleteBook}>
