@@ -5,6 +5,7 @@ import {
   Noto_Sans_Kannada,
   JetBrains_Mono,
 } from "next/font/google";
+import ThemeToggle from "@/components/ThemeToggle";
 import "./globals.css";
 
 const playfair = Playfair_Display({
@@ -35,15 +36,34 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
+const themeScript = `
+(function() {
+  try {
+    var saved = localStorage.getItem('theme');
+    var dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  } catch (e) {}
+})();
+`;
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html
       lang="en"
+      suppressHydrationWarning
       className={`${playfair.variable} ${inter.variable} ${kannada.variable} ${jetbrains.variable} h-full antialiased`}
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
       <body className="min-h-full flex flex-col bg-background text-foreground">
         {/* Subtle brass-accented hairline rule */}
         <div className="h-[2px] bg-gradient-to-r from-primary via-accent to-primary" />
+
+        {/* Global top utility bar with theme switcher */}
+        <div className="mx-auto flex w-full max-w-6xl justify-end px-6 pt-4">
+          <ThemeToggle />
+        </div>
 
         <div className="flex-1">{children}</div>
 

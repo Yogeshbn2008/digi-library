@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { loginStudent } from "../student-actions";
 import { login as loginAdmin } from "../admin/actions";
+import PasswordInput from "@/components/PasswordInput";
 
 type SearchParams = Promise<{ as?: string; error?: string; msg?: string }>;
 
@@ -90,7 +91,7 @@ async function LoginPanel({ searchParams }: { searchParams: SearchParams }) {
             </div>
             <div>
               <label htmlFor="password" className={label}>Password</label>
-              <input id="password" name="password" type="password" required autoComplete="current-password" className="input" />
+              <PasswordInput id="password" name="password" required autoComplete="current-password" />
             </div>
             <button className="btn-primary w-full">Log in as committee</button>
           </form>
@@ -107,7 +108,7 @@ async function LoginPanel({ searchParams }: { searchParams: SearchParams }) {
             </div>
             <div>
               <label htmlFor="password" className={label}>Password</label>
-              <input id="password" name="password" type="password" required autoComplete="current-password" className="input" />
+              <PasswordInput id="password" name="password" required autoComplete="current-password" />
             </div>
             <button className="btn-primary w-full">Sign in</button>
           </form>
