@@ -16,6 +16,9 @@ A hostel library management website. Approved hostel residents can search the wh
 ### Issue a book
 ![Issue a book](docs/screenshots/issue-book.png)
 
+### Login
+![Login](docs/screenshots/login.png)
+
 ## Why this project exists
 
 The hostel library holds more than 1,100 books and is run by a student library committee. Students had to walk to the library to find out whether a book existed or was free, and the committee tracked borrowers by hand. Digi Library replaces that with a searchable website and a fast issue/return workflow, built around a real register of 1,172 books that was converted from a scanned paper register into clean data.
@@ -30,8 +33,9 @@ The hostel library holds more than 1,100 books and is run by a student library c
 - Profile page (top-right chip): name, registration number, editable room number and password change
 - Reserve borrowed books: a queue with a 2-day hold when the book is returned
 - Reminders for due and overdue books and ready reservations, in the site and (opt-in) by email
-- One login page with Student and Committee tabs; only one role is logged in per browser at a time
-- Kannada titles work end to end (UTF-8)
+- One login page with Student and Committee tabs (with password visibility toggle); only one role is logged in per browser at a time
+- Editorial light/dark mode toggle persisted across visits (defaults to OS preference)
+- Kannada titles work end to end (UTF-8 with native font support)
 - Borrower names are never shown to other students
 
 **For the committee (admin dashboard)**
@@ -51,11 +55,12 @@ The hostel library holds more than 1,100 books and is run by a student library c
 |---|---|
 | Framework | Next.js 16 (App Router, Server Components, Server Actions) |
 | Language | TypeScript |
-| Styling | Tailwind CSS |
+| Styling | Tailwind CSS v4 (editorial light/dark theme with CSS custom properties; Playfair Display, Inter, Noto Sans Kannada & JetBrains Mono) |
 | Database | MySQL 8 using the `mysql2` driver and raw parameterized SQL |
-| Auth | `bcryptjs` password hashing; `httpOnly` session cookies (admins: one session; students: hashed tokens, 30 days) |
+| Auth | `bcryptjs` password hashing; `httpOnly` session cookies (admins: one session; students: SHA-256 hashed tokens, 30 days) |
+| Email | Nodemailer over SMTP (optional opt-in due & reservation reminders) |
 | CSV | PapaParse |
-| Hosting | Vercel (app) and Aiven free MySQL (database) |
+| Hosting | Vercel (app & daily cron) and Aiven free MySQL (database) |
 
 ## How it works
 
@@ -81,7 +86,7 @@ MySQL
 | `books` | One row per physical copy: unique `book_code`, title, author, category, price, donated, remarks, status, due date |
 | `loans` | One row per issue: book, borrower name and registration number, issue/due/return dates, and which admin issued it |
 | `admins` | Committee accounts: username, bcrypt hash, active flag and the single allowed session id |
-| `students` | Access requests and accounts: registration number, name, room number, bcrypt hash, status (`pending`, `approved`, `rejected`, `blocked`) |
+| `students` | Access requests and accounts: registration number, name, room number, email preferences, bcrypt hash, status (`pending`, `approved`, `rejected`, `blocked`) |
 | `student_sessions` | Student sessions: only a SHA-256 hash of the token is stored, with an expiry |
 | `login_attempts` | Failed and successful logins, used for rate limiting |
 | `audit_log` | Append-only record of admin actions |
@@ -109,14 +114,16 @@ Book statuses: `available`, `borrowed`, `lost`, `unverified`. A loan with `retur
 ```
 app/
   page.tsx                       catalog (login required by default)
+  layout.tsx, globals.css        editorial theme, fonts, light/dark toggle shell
   login/ (Student + Committee tabs), register/, my-books/, profile/
-  student-actions.ts             request access, log in, log out
+  student-actions.ts             request access, log in, log out, profile updates
+  reservation-actions.ts         reserve and cancel reservations
   api/books/route.ts             JSON API for the catalog (login required)
   api/cron/daily/route.ts        daily job: expire reservation holds, send reminders
   error.tsx, not-found.tsx, robots.ts
   admin/
     page.tsx                     dashboard
-    login/, import/, admins/, students/, loans/, reports/, audit/
+    login/, import/, admins/, students/, loans/, reminders/, reports/, audit/
     books/[id]/edit and issue    book forms
     export/books, export/loans   CSV downloads
     actions.ts                   admin login and logout
@@ -125,11 +132,13 @@ app/
     import-actions.ts            CSV import
     admin-actions.ts             change password, add and deactivate admins
     students-actions.ts          approve, reject, block, reset password
-components/                      Pager, DeleteButton, AccountNav
-lib/                             db, queries, auth, student-auth, rate-limit, audit, csv, dates,
-                                 reservations, reminders, mailer
+    reservation-actions.ts       cancel reservations from dashboard
+components/                      AccountNav, DeleteButton, Pager, PasswordInput, ThemeToggle
+lib/                             db, books, loans, history, admins, students, auth, student-auth,
+                                 rate-limit, audit, csv, dates, client-ip, reservations, reminders, mailer
 database/schema.sql              table definitions
 scripts/                         create-admin.mjs, check-db.mjs
+vercel.json                      daily cron configuration
 ```
 
 ## Run it locally
@@ -212,9 +221,10 @@ book_code,title,author,category,price,donated,status,remarks
 - [x] Admin account management
 - [x] Student accounts with admin approval and a "My books" page
 - [x] Deployment with verified TLS
-- [ ] Automated tests and a CI workflow
 - [x] Book reservations with a 2-day hold
 - [x] Reminders in the site and opt-in email reminders (daily job)
+- [x] Editorial light/dark UI theme and password visibility toggle
+- [ ] Automated tests and a CI workflow
 - [ ] Two-factor sign-in for admins
 
 ## Known limitations
@@ -226,4 +236,4 @@ book_code,title,author,category,price,donated,status,remarks
 
 ## Author
 
-Built by Yogesh B N, B.Tech engineering student, as a real tool for the hostel library committee.
+Built by Yogesh B N, B.E. Computer Science and Engineering student at UVCE, as a real tool for the hostel library committee
